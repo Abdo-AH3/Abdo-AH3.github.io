@@ -7,6 +7,128 @@
 	<link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <div class="topnav"></div>
+	<div class="bg-image"></div>
+	<canvas id="fog-canvas"></canvas>
+
+	<main class="container">
+		<div class="profile-card">
+			<div class="avatar-ring">
+				<div class="avatar" id="avatar-box">A</div>
+			</div>
+
+			<h1 class="brand">abdelrahman.fun</h1>
+			<p class="bio">im just a person who makes things</p>
+
+			<div class="divider"></div>
+
+			<div class="links">
+				<a href="https://github.com/Abdo-AH3" target="_blank" rel="noopener noreferrer" class="link-btn">
+					<span>GitHub</span>
+					<span class="arrow">→</span>
+				</a>
+				<a href="" target="_blank" rel="noopener noreferrer" class="link-btn" style="pointer-events: none; cursor: not-allowed;">
+					<span>Nerdy (not ready yet)</span>
+					<span class="arrow">→</span>
+				</a>
+			</div>
+
+			<div class="embed-wrap">
+				<iframe
+					title="Discord user embed"
+					width="340"
+					height="192"
+					frameborder="0"
+					sandbox="allow-scripts"
+					src="https://widgets.vendicated.dev/user?id=1175367923506884661&theme=dark&banner=true&full-banner=true&rounded-corners=true&discord-icon=true&badges=true&guess-nitro=false&"
+				></iframe>
+			</div>
+		</div>
+	</main>
+
+	<script>
+		const discordId = '1175367923506884661';
+		const avatarBox = document.getElementById('avatar-box');
+
+		async function loadDiscordAvatar() {
+			try {
+				const res = await fetch(`https://api.lanyard.rest/v1/users/${discordId}`);
+				const json = await res.json();
+				if (!json.success || !json.data || !json.data.discord_user) return;
+
+				const user = json.data.discord_user;
+				if (user.avatar) {
+					const ext = user.avatar.startsWith('a_') ? 'gif' : 'png';
+					const url = `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.${ext}?size=256`;
+					const img = document.createElement('img');
+					img.src = url;
+					img.alt = user.username || 'Avatar';
+					img.className = 'avatar-img';
+					avatarBox.textContent = '';
+					avatarBox.appendChild(img);
+				}
+			} catch (_) {}
+		}
+
+		loadDiscordAvatar();
+
+		const fogCanvas = document.getElementById('fog-canvas');
+		const fogCtx = fogCanvas.getContext('2d');
+
+		const mistBuffer = document.createElement('canvas');
+		const mistCtx = mistBuffer.getContext('2d');
+
+		let width = 0;
+		let height = 0;
+
+		function resize() {
+			width = window.innerWidth;
+			height = window.innerHeight;
+
+			fogCanvas.width = width;
+			fogCanvas.height = height;
+			mistBuffer.width = Math.max(1, Math.floor(width * 0.5));
+			mistBuffer.height = Math.max(1, Math.floor(height * 0.5));
+
+			buildFogLayer();
+		}
+
+		function buildFogLayer() {
+			const mw = mistBuffer.width;
+			const mh = mistBuffer.height;
+			mistCtx.clearRect(0, 0, mw, mh);
+
+			const baseFog = mistCtx.createLinearGradient(0, 0, 0, mh);
+			baseFog.addColorStop(0, 'rgba(218, 224, 232, 0.28)');
+			baseFog.addColorStop(0.55, 'rgba(208, 215, 225, 0.34)');
+			baseFog.addColorStop(1, 'rgba(196, 204, 216, 0.40)');
+			mistCtx.fillStyle = baseFog;
+			mistCtx.fillRect(0, 0, mw, mh);
+
+			const patchCount = Math.floor((mw * mh) / 2200);
+			for (let i = 0; i < patchCount; i++) {
+				const x = Math.random() * mw;
+				const y = Math.random() * mh;
+				const radius = Math.random() * Math.min(mw, mh) * 0.16 + 26;
+				const grad = mistCtx.createRadialGradient(x, y, radius * 0.08, x, y, radius);
+				const opacity = Math.random() * 0.11 + 0.04;
+				grad.addColorStop(0, `rgba(232, 237, 242, ${opacity})`);
+				grad.addColorStop(0.65, `rgba(212, 219, 228, ${opacity * 0.45})`);
+				grad.addColorStop(1, 'rgba(212, 219, 228, 0)');
+				mistCtx.fillStyle = grad;
+				mistCtx.beginPath();
+				mistCtx.arc(x, y, radius, 0, Math.PI * 2);
+				mistCtx.fill();
+			}
+
+			fogCtx.clearRect(0, 0, width, height);
+			fogCtx.save();
+			fogCtx.filter = 'blur(12px)';
+			fogCtx.drawImage(mistBuffer, 0, 0, width, height);
+			fogCtx.restore();
+		}
+
+		window.addEventListener('resize', resize);
+		resize();
+	</script>
 </body>
 </html>
